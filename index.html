@@ -46,6 +46,7 @@
     .label { font-weight: 700; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; display: block; }
     .note-box { margin-top: 10px; padding: 8px 10px; background: #fef9c3; border-left: 3px solid #eab308; font-size: 0.88rem; border-radius: 0 4px 4px 0; }
     .empty { text-align: center; color: var(--muted); padding: 30px 16px; font-size: 0.95rem; }
+    footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 24px; padding: 12px; }
   </style>
 </head>
 <body>
@@ -70,6 +71,10 @@
     </div>
 
     <div id="results"></div>
+
+    <footer>
+      This is for informational purposes only. For medical advice or diagnosis, consult a professional. AI responses may include mistakes.
+    </footer>
   </div>
 
   <script>
@@ -225,24 +230,35 @@
           ...entry.item,
           routes: selectedRoute
             ? entry.item.routes.filter(r => r.route_code === selectedRoute)
-: entry.item.routes
-}))
-.filter(d => d.routes.length > 0);
-if (!matches.length) {
-resultsDiv.innerHTML = <div class="empty">No matching drug found for this route filter.</div>;
-return;
-}
-resultsDiv.innerHTML = matches.map(item => <div class="drug-card"> <div class="drug-title">${item.drug}</div> ${item.routes.map(r =>
+            : entry.item.routes
+        }))
+        .filter(d => d.routes.length > 0);
 
-${r.route_label || r.route_code}
-Compatible Fluid${r.compatible_fluid || '—'}
-Reconstitution${r.reconstitution || '—'}
-Dilution${r.dilution || '—'}
-Rate${r.rate || '—'}
-${r.notes ? <div class="note-box"><strong>Notes:</strong> ${r.notes}</div> : ''}
+      if (!matches.length) {
+        resultsDiv.innerHTML = `<div class="empty">No matching drug found for this route filter.</div>`;
+        return;
+      }
 
-).join('')} </div> ).join('');
-}
-if ('serviceWorker' in navigator) {
-navigator.serviceWorker.register('sw.js');
-}
+      resultsDiv.innerHTML = matches.map(item => `
+        <div class="drug-card">
+          <div class="drug-title">${item.drug}</div>
+          ${item.routes.map(r => `
+            <div class="route-block">
+              <span class="route-tag tag-${r.route_code}">${r.route_label || r.route_code}</span>
+              <div class="field"><span class="label">Compatible Fluid</span>${r.compatible_fluid || '—'}</div>
+              <div class="field"><span class="label">Reconstitution</span>${r.reconstitution || '—'}</div>
+              <div class="field"><span class="label">Dilution</span>${r.dilution || '—'}</div>
+              <div class="field"><span class="label">Rate</span><strong>${r.rate || '—'}</strong></div>
+              ${r.notes ? `<div class="note-box"><strong>Notes:</strong> ${r.notes}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
