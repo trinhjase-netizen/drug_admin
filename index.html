@@ -52,25 +52,32 @@
 
     .results-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; font-weight: 600; padding: 0 2px; }
 
-    .drug-card { background: var(--card); border-radius: 10px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 5px solid var(--primary); scroll-margin-top: 185px; }
+    .drug-card { background: var(--card); border-radius: 10px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 5px solid var(--primary); scroll-margin-top: 185px; transition: opacity 0.15s ease; }
+    .drug-card.dimmed-card { opacity: 0.52; border-left-color: #94a3b8; }
     .drug-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
 
     .route-block { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .route-block.not-recommended { background: #fef2f2; border-color: #fecaca; }
+    .route-block.dimmed-route { opacity: 0.65; }
     .route-block:last-child { margin-bottom: 0; }
-    .route-tag { display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 0.8rem; font-weight: 700; color: #fff; margin-bottom: 10px; background: #475569; }
+
+    .route-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .route-tag { display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 0.8rem; font-weight: 700; color: #fff; background: #475569; }
     .tag-IV_INJECT { background: #be123c; }
     .tag-IV_INFUSION { background: #7e22ce; }
     .tag-IM { background: #0369a1; }
     .tag-SUBCUT { background: #c2410c; }
 
+    .not-rec-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 4px; font-size: 0.78rem; font-weight: 800; background: #dc2626; color: #ffffff; text-transform: uppercase; letter-spacing: 0.03em; }
+
     .field { margin-bottom: 8px; font-size: 0.92rem; line-height: 1.4; }
     .field:last-child { margin-bottom: 0; }
     .label { font-weight: 700; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; display: block; }
     .note-box { margin-top: 10px; padding: 8px 10px; background: #fef9c3; border-left: 3px solid #eab308; font-size: 0.88rem; border-radius: 0 4px 4px 0; }
+    .route-block.not-recommended .note-box { background: #fee2e2; border-left-color: #dc2626; color: #7f1d1d; }
     .empty { text-align: center; color: var(--muted); padding: 24px 16px; font-size: 0.95rem; }
     .diag-box { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 14px; border-radius: 8px; font-size: 0.88rem; text-align: left; line-height: 1.5; }
     .diag-box code { background: #fee2e2; padding: 2px 5px; border-radius: 4px; word-break: break-all; }
-    footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 24px; padding: 12px; line-height: 1.4; }
   </style>
 </head>
 <body>
@@ -110,10 +117,6 @@
     </div>
 
     <div id="results"><div class="empty">Loading drug database...</div></div>
-
-    <footer>
-      This is for informational purposes only. For medical advice or diagnosis, consult a professional. AI responses may include mistakes.
-    </footer>
   </div>
 
   <script>
@@ -177,7 +180,6 @@
     function parseCSVToDrugs(text) {
       text = text.replace(/^\uFEFF/, '');
       const lines = text.split(/\r?\n/);
-      // Detect delimiter from the header line (first line containing 'drug') or first non-empty line
       const sampleLine = lines.find(l => l.toLowerCase().includes('drug')) || lines[0] || '';
       const delimiter = (sampleLine.match(/;/g) || []).length >= (sampleLine.match(/,/g) || []).length ? ';' : ',';
 
@@ -202,7 +204,6 @@
         return [];
       }
 
-      // Locate whichever row contains the 'Drug' column header (supports metadata rows above headers)
       let headerRowIndex = rows.findIndex(r => r.some(c => c.toLowerCase().trim() === 'drug'));
       let extractedVersion = "";
 
@@ -211,7 +212,6 @@
         return [];
       }
 
-      // Scan any rows ABOVE the header row for a version cell (e.g., A1="Version", B1="2.3" or A1="Version 2.3")
       for (let r = 0; r < headerRowIndex; r++) {
         const nonEmpty = rows[r].map(c => c.trim()).filter(c => c !== '');
         if (!nonEmpty.length) continue;
@@ -228,7 +228,6 @@
       const dataRows = rows.slice(headerRowIndex + 1);
       const headers = rawHeaders.map(h => h.toLowerCase().trim());
 
-      // Check if an extra header cell itself contains the version (e.g. a cell in row 1 saying "Version: 2.3")
       if (!extractedVersion) {
         const verHeaderCell = rawHeaders.find(h => /^version\s*[:=\-]?\s*[vV]?\d/i.test(h.trim()));
         if (verHeaderCell) {
@@ -242,12 +241,10 @@
         const entry = Object.fromEntries(headers.map((h, i) => [h, cols[i] || '']));
         const rawDrug = (entry['drug'] || '').trim();
 
-        // Check a dedicated "Version" column if present
         if (entry['version'] && entry['version'].trim() && !extractedVersion) {
           extractedVersion = formatVersionString(entry['version']);
         }
 
-        // Check if any trailing/extra unheaded cell on a row starts with "Version"
         if (!extractedVersion && cols.length > headers.length) {
           const extraVer = cols.slice(headers.length).find(c => /^version\b/i.test(c.trim()));
           if (extraVer) extractedVersion = formatVersionString(extraVer);
@@ -255,7 +252,6 @@
 
         if (!rawDrug) return;
 
-        // Check for a dedicated metadata row where Drug cell is "VERSION" (e.g. Drug="VERSION", next cell="2.3")
         if (rawDrug.toLowerCase() === 'version' || rawDrug.toLowerCase() === '#version') {
           const otherCells = cols.slice(1).map(c => c.trim()).filter(c => c !== '');
           if (otherCells.length > 0 && !extractedVersion) {
@@ -270,6 +266,8 @@
         }
 
         const normalizedCode = normalizeRouteCode(entry['route_code'], entry['route_label']);
+        const notesText = entry['notes'] || '';
+        const isNotRecommended = /not\s+recommended/i.test(notesText);
 
         drugMap.get(key).routes.push({
           route_code: normalizedCode,
@@ -279,7 +277,8 @@
           reconstitution: entry['reconstitution'],
           dilution: entry['dilution'],
           rate: entry['rate'],
-          notes: entry['notes']
+          notes: notesText,
+          not_recommended: isNotRecommended
         });
       });
 
@@ -364,6 +363,7 @@
       render();
     }
 
+    updateVersionDisplay();
     loadDatabase(false);
 
     syncBtn.addEventListener('click', () => {
@@ -548,12 +548,18 @@
           anchorAttr = `id="letter-${firstChar}"`;
         }
 
+        // Dim the drug card when a specific route filter is active and all matching routes for this drug are "not recommended"
+        const isCardDimmed = Boolean(selectedRoute) && item.routes.every(r => r.not_recommended);
+
         return `
-          <div class="drug-card" ${anchorAttr}>
+          <div class="drug-card ${isCardDimmed ? 'dimmed-card' : ''}" ${anchorAttr}>
             <div class="drug-title">${item.drug}</div>
             ${item.routes.map(r => `
-              <div class="route-block">
-                <span class="route-tag tag-${r.route_code}">${r.route_label || r.route_code}</span>
+              <div class="route-block ${r.not_recommended ? 'not-recommended' : ''} ${selectedRoute && r.not_recommended ? 'dimmed-route' : ''}">
+                <div class="route-header">
+                  <span class="route-tag tag-${r.route_code}">${r.route_label || r.route_code}</span>
+                  ${r.not_recommended ? `<span class="not-rec-badge">⚠ Not Recommended</span>` : ''}
+                </div>
                 <div class="field"><span class="label">Compatible Fluid</span>${r.compatible_fluid || '—'}</div>
                 <div class="field"><span class="label">Reconstitution</span>${r.reconstitution || '—'}</div>
                 <div class="field"><span class="label">Dilution</span>${r.dilution || '—'}</div>
