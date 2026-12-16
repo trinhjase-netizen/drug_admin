@@ -5,32 +5,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0f766e" />
   <link rel="manifest" href="manifest.json" />
-  <title>Drug Administration Guide</title>
+  <title>Parenteral Drug Administration Guide</title>
   <style>
     :root {
       --bg: #f4f7f9; --card: #ffffff; --text: #1e293b; --muted: #64748b;
-      --primary: #0f766e; --border: #cbd5e1;
+      --primary: #0f766e; --primary-dark: #115e59; --border: #cbd5e1;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html { scroll-behavior: smooth; }
     body { background: var(--bg); color: var(--text); margin: 0; padding: 12px; }
     .container { max-width: 680px; margin: 0 auto; }
     
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    h1 { font-size: 1.2rem; margin: 0; color: var(--primary); }
-    .status { font-size: 0.75rem; padding: 4px 10px; border-radius: 12px; font-weight: 600; background: #ccfbf1; color: #115e59; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+    .title-group h1 { font-size: 1.2rem; margin: 0; color: var(--primary); line-height: 1.25; }
+    .version-text { font-size: 0.78rem; color: var(--muted); margin-top: 3px; font-weight: 600; }
+
+    .header-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .status { font-size: 0.72rem; padding: 3px 9px; border-radius: 12px; font-weight: 600; background: #ccfbf1; color: #115e59; }
     .status.offline { background: #fef3c7; color: #92400e; }
 
+    .sync-btn { display: inline-flex; align-items: center; gap: 5px; background: var(--card); border: 1px solid var(--border); color: var(--text); font-size: 0.78rem; font-weight: 600; padding: 5px 10px; border-radius: 8px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .sync-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+    .sync-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .sync-msg { font-size: 0.75rem; color: var(--primary); font-weight: 600; min-height: 1em; text-align: right; }
+
+    .offline-banner { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; color: #92400e; padding: 9px 12px; border-radius: 8px; font-size: 0.82rem; line-height: 1.4; margin-bottom: 12px; }
+
     .search-box { position: sticky; top: 8px; z-index: 10; background: var(--card); padding: 12px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 16px; }
-    .input-wrap { position: relative; display: flex; align-items: center; }
-    input[type="text"] { width: 100%; padding: 12px 38px 12px 14px; font-size: 16px; border: 2px solid var(--border); border-radius: 8px; outline: none; }
+    .search-row { display: flex; gap: 8px; align-items: center; }
+    .input-wrap { position: relative; display: flex; align-items: center; flex: 1; }
+    input[type="text"] { width: 100%; padding: 11px 36px 11px 12px; font-size: 16px; border: 2px solid var(--border); border-radius: 8px; outline: none; }
     input[type="text"]:focus { border-color: var(--primary); }
     .clear-btn { position: absolute; right: 10px; background: #e2e8f0; border: none; border-radius: 50%; width: 24px; height: 24px; font-weight: bold; color: #475569; cursor: pointer; display: none; }
+
+    .show-all-btn { padding: 11px 13px; border: 2px solid var(--primary); background: #f0fdfa; color: var(--primary); border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
+    .show-all-btn.active { background: var(--primary); color: #fff; }
 
     .route-filters { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; }
     .route-btn { flex: 1; white-space: nowrap; padding: 9px 10px; border: 1px solid var(--border); background: #f8fafc; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem; color: var(--text); text-align: center; }
     .route-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    .drug-card { background: var(--card); border-radius: 10px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 5px solid var(--primary); }
+    .az-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+    .az-btn { width: 28px; height: 28px; border: 1px solid var(--border); background: #f8fafc; color: var(--primary); font-weight: 700; font-size: 0.78rem; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .az-btn:hover:not(:disabled) { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .az-btn:disabled { opacity: 0.3; color: var(--muted); cursor: default; }
+
+    .results-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; font-weight: 600; padding: 0 2px; }
+
+    .drug-card { background: var(--card); border-radius: 10px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 5px solid var(--primary); scroll-margin-top: 185px; }
     .drug-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
 
     .route-block { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
@@ -48,28 +70,43 @@
     .empty { text-align: center; color: var(--muted); padding: 24px 16px; font-size: 0.95rem; }
     .diag-box { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 14px; border-radius: 8px; font-size: 0.88rem; text-align: left; line-height: 1.5; }
     .diag-box code { background: #fee2e2; padding: 2px 5px; border-radius: 4px; word-break: break-all; }
-    footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 24px; padding: 12px; }
+    footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 24px; padding: 12px; line-height: 1.4; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Drug Admin Guide</h1>
-      <span class="status" id="netStatus">Offline Ready</span>
+      <div class="title-group">
+        <h1>Parenteral Drug Administration Guide</h1>
+        <div class="version-text" id="versionLabel">Loading version...</div>
+      </div>
+      <div class="header-actions">
+        <span class="status" id="netStatus">Online</span>
+        <button class="sync-btn" id="syncBtn" title="Fetch latest formulary from server">↻ Sync / Update</button>
+        <div class="sync-msg" id="syncMsg"></div>
+      </div>
     </header>
 
-    <div class="search-box">
-      <div class="input-wrap">
-        <input type="text" id="searchInput" placeholder="Search drug name..." autocomplete="off" />
-        <button class="clear-btn" id="clearBtn" aria-label="Clear search">×</button>
+    <div class="offline-banner">
+      <strong>Offline Notice:</strong> If you are using the offline version, this guide may not reflect the latest formulary updates. Tap <strong>Sync / Update</strong> when connected to the internet to download the newest version.
+    </div>
+
+    <div class="search-box" id="searchBox">
+      <div class="search-row">
+        <div class="input-wrap">
+          <input type="text" id="searchInput" placeholder="Search drug name..." autocomplete="off" />
+          <button class="clear-btn" id="clearBtn" aria-label="Clear search">×</button>
+        </div>
+        <button class="show-all-btn" id="showAllBtn">Show All</button>
       </div>
       <div class="route-filters" id="routeFilters">
-        <button class="route-btn active" data-route="">All</button>
+        <button class="route-btn active" data-route="">All Routes</button>
         <button class="route-btn" data-route="IV_INJECT">IV Inject</button>
         <button class="route-btn" data-route="IV_INFUSION">IV Infusion</button>
         <button class="route-btn" data-route="IM">IM</button>
         <button class="route-btn" data-route="SUBCUT">Subcut</button>
       </div>
+      <div class="az-bar" id="azBar" style="display: none;"></div>
     </div>
 
     <div id="results"><div class="empty">Loading drug database...</div></div>
@@ -80,14 +117,62 @@
   </div>
 
   <script>
+    const STORAGE_KEY_CSV = "parenteral_guide_csv_v1";
+    const STORAGE_KEY_SYNCED = "parenteral_guide_synced_v1";
+    const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
     let DRUG_DB = [];
+    let csvVersion = "Version 1.0";
     let selectedRoute = "";
+    let showAllMode = false;
     let loadErrorHtml = "";
 
     const searchInput = document.getElementById('searchInput');
     const clearBtn = document.getElementById('clearBtn');
+    const showAllBtn = document.getElementById('showAllBtn');
+    const azBar = document.getElementById('azBar');
     const resultsDiv = document.getElementById('results');
     const netStatus = document.getElementById('netStatus');
+    const syncBtn = document.getElementById('syncBtn');
+    const syncMsg = document.getElementById('syncMsg');
+    const versionLabel = document.getElementById('versionLabel');
+
+    // Normalize route_code and route_label variations to canonical codes
+    function normalizeRouteCode(rawCode, rawLabel) {
+      const codeClean = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const labelClean = String(rawLabel || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const combined = (codeClean + ' ' + labelClean).trim();
+
+      if (!combined) return '';
+
+      if (combined.includes('INFUS') || codeClean === 'IVI' || codeClean === 'IVINF') {
+        return 'IV_INFUSION';
+      }
+      if (combined.includes('INJECT') || codeClean === 'IV' || codeClean === 'IVB' || combined.includes('BOLUS') || combined.includes('PUSH') || codeClean === 'IVINJ' || codeClean === 'INTRAVENOUS') {
+        return 'IV_INJECT';
+      }
+      if (codeClean === 'IM' || labelClean === 'IM' || combined.includes('INTRAMUSC')) {
+        return 'IM';
+      }
+      if (codeClean.startsWith('SC') || codeClean.startsWith('SUBC') || codeClean.startsWith('SUBQ') || codeClean === 'SQ' ||
+          labelClean.startsWith('SC') || labelClean.startsWith('SUBC') || labelClean.startsWith('SUBQ') || labelClean === 'SQ') {
+        return 'SUBCUT';
+      }
+      return String(rawCode || '').toUpperCase().trim().replace(/[\s\-]+/g, '_');
+    }
+
+    function updateVersionDisplay() {
+      const lastSynced = localStorage.getItem(STORAGE_KEY_SYNCED);
+      versionLabel.textContent = lastSynced
+        ? `${csvVersion} • Last synced: ${lastSynced}`
+        : csvVersion;
+    }
+
+    function formatVersionString(raw) {
+      const cleaned = String(raw || '').trim();
+      if (!cleaned) return "";
+      return /^version/i.test(cleaned) ? cleaned : `Version ${cleaned}`;
+    }
 
     function parseCSVToDrugs(text) {
       text = text.replace(/^\uFEFF/, '');
@@ -115,7 +200,25 @@
         return [];
       }
 
-      const [rawHeaders, ...dataRows] = rows;
+      let headerRowIndex = 0;
+      let extractedVersion = "";
+      const row0Lower = rows[0].map(c => c.toLowerCase().trim());
+
+      if (!row0Lower.includes('drug') && rows.length >= 3) {
+        const row1Lower = rows[1].map(c => c.toLowerCase().trim());
+        if (row1Lower.includes('drug')) {
+          headerRowIndex = 1;
+          const nonEmptyRow0 = rows[0].filter(c => c !== '');
+          if (nonEmptyRow0.length >= 2 && nonEmptyRow0[0].toLowerCase().includes('version')) {
+            extractedVersion = formatVersionString(nonEmptyRow0[1]);
+          } else if (nonEmptyRow0.length >= 1) {
+            extractedVersion = formatVersionString(nonEmptyRow0[0]);
+          }
+        }
+      }
+
+      const rawHeaders = rows[headerRowIndex];
+      const dataRows = rows.slice(headerRowIndex + 1);
       const headers = rawHeaders.map(h => h.toLowerCase().trim());
 
       if (!headers.includes('drug')) {
@@ -123,20 +226,42 @@
         return [];
       }
 
+      if (!extractedVersion) {
+        const verHeader = rawHeaders.find(h => /^version\s*[:=\-]\s*.+/i.test(h.trim()));
+        if (verHeader) {
+          extractedVersion = formatVersionString(verHeader.replace(/^version\s*[:=\-]\s*/i, ''));
+        }
+      }
+
       const drugMap = new Map();
 
       dataRows.forEach(cols => {
         const entry = Object.fromEntries(headers.map((h, i) => [h, cols[i] || '']));
-        const drugName = entry['drug'];
-        if (!drugName) return;
+        const rawDrug = entry['drug'] || '';
+        if (!rawDrug) return;
 
-        const key = drugName.toLowerCase();
-        if (!drugMap.has(key)) {
-          drugMap.set(key, { drug: drugName, routes: [] });
+        if (entry['version'] && !extractedVersion) {
+          extractedVersion = formatVersionString(entry['version']);
         }
 
+        if (rawDrug.toLowerCase() === 'version' || rawDrug.toLowerCase() === '#version') {
+          const otherCells = cols.slice(1).filter(c => c.trim() !== '');
+          if (otherCells.length > 0 && !extractedVersion) {
+            extractedVersion = formatVersionString(otherCells[0]);
+          }
+          return;
+        }
+
+        const key = rawDrug.toLowerCase();
+        if (!drugMap.has(key)) {
+          drugMap.set(key, { drug: rawDrug, routes: [] });
+        }
+
+        const normalizedCode = normalizeRouteCode(entry['route_code'], entry['route_label']);
+
         drugMap.get(key).routes.push({
-          route_code: (entry['route_code'] || '').toUpperCase().trim(),
+          route_code: normalizedCode,
+          raw_route_code: entry['route_code'] || '',
           route_label: entry['route_label'],
           compatible_fluid: entry['compatible fluid'],
           reconstitution: entry['reconstitution'],
@@ -146,39 +271,108 @@
         });
       });
 
+      csvVersion = extractedVersion || "Version 1.0";
+
       const list = Array.from(drugMap.values()).sort((a, b) => a.drug.localeCompare(b.drug));
       if (!list.length) {
         loadErrorHtml = `<div class="diag-box"><strong>No Drug Rows Found:</strong> Headers matched, but no rows had a value under the <code>Drug</code> column.</div>`;
+      } else {
+        loadErrorHtml = "";
       }
       return list;
     }
 
-    async function loadDatabase() {
+    async function fetchFreshCSV() {
       const candidates = ['drugs.csv', 'Drugs.csv', 'DRUGS.CSV'];
       for (const filename of candidates) {
         try {
-          const res = await fetch(filename + '?t=' + Date.now());
+          const res = await fetch(filename + '?t=' + Date.now(), { cache: 'no-store' });
           if (res.ok) {
-            const text = await res.text();
-            DRUG_DB = parseCSVToDrugs(text);
-            render();
-            return;
+            return await res.text();
           }
         } catch (e) {}
       }
-      loadErrorHtml = `<div class="diag-box"><strong>File Not Found (404):</strong> Could not find <code>drugs.csv</code> in the same GitHub folder as <code>index.html</code>.<br><br>Check your GitHub repository to ensure the file is uploaded and named <code>drugs.csv</code>.</div>`;
+      return null;
+    }
+
+    async function loadDatabase(isManualSync = false) {
+      if (isManualSync) {
+        syncBtn.disabled = true;
+        syncMsg.textContent = "Updating...";
+      }
+
+      if (navigator.onLine) {
+        const freshText = await fetchFreshCSV();
+        if (freshText) {
+          const parsed = parseCSVToDrugs(freshText);
+          if (parsed.length > 0) {
+            DRUG_DB = parsed;
+            localStorage.setItem(STORAGE_KEY_CSV, freshText);
+            const nowStr = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            localStorage.setItem(STORAGE_KEY_SYNCED, nowStr);
+            updateVersionDisplay();
+
+            if ('serviceWorker' in navigator) {
+              const reg = await navigator.serviceWorker.getRegistration();
+              if (reg) reg.update();
+            }
+
+            if (isManualSync) {
+              syncMsg.textContent = "Updated ✓";
+              setTimeout(() => { syncMsg.textContent = ""; }, 3000);
+              syncBtn.disabled = false;
+            }
+            render();
+            return;
+          }
+        }
+      }
+
+      const cachedCSV = localStorage.getItem(STORAGE_KEY_CSV);
+      if (cachedCSV) {
+        DRUG_DB = parseCSVToDrugs(cachedCSV);
+        updateVersionDisplay();
+        if (isManualSync) {
+          syncMsg.textContent = navigator.onLine ? "Sync failed" : "You are offline";
+          setTimeout(() => { syncMsg.textContent = ""; }, 3000);
+          syncBtn.disabled = false;
+        }
+        render();
+        return;
+      }
+
+      if (!loadErrorHtml) {
+        loadErrorHtml = `<div class="diag-box"><strong>Unable to Load Database:</strong> Could not reach <code>drugs.csv</code> and no offline copy is saved yet. Connect to the internet once and tap <strong>Sync / Update</strong>.</div>`;
+      }
+      updateVersionDisplay();
+      if (isManualSync) {
+        syncMsg.textContent = "Failed";
+        syncBtn.disabled = false;
+      }
       render();
     }
 
-    loadDatabase();
+    updateVersionDisplay();
+    loadDatabase(false);
+
+    syncBtn.addEventListener('click', () => {
+      if (!navigator.onLine) {
+        syncMsg.textContent = "Connect to internet first";
+        setTimeout(() => { syncMsg.textContent = ""; }, 3000);
+        return;
+      }
+      loadDatabase(true);
+    });
 
     function updateOnlineStatus() {
       if (navigator.onLine) {
-        netStatus.textContent = "Offline Ready";
+        netStatus.textContent = "Online";
         netStatus.classList.remove("offline");
+        syncBtn.disabled = false;
       } else {
         netStatus.textContent = "Offline Mode";
         netStatus.classList.add("offline");
+        syncBtn.disabled = true;
       }
     }
     window.addEventListener('online', updateOnlineStatus);
@@ -193,8 +387,24 @@
       render();
     });
 
+    showAllBtn.addEventListener('click', () => {
+      showAllMode = !showAllMode;
+      showAllBtn.classList.toggle('active', showAllMode);
+      showAllBtn.textContent = showAllMode ? "Hide All" : "Show All";
+      if (showAllMode) {
+        searchInput.value = '';
+        clearBtn.style.display = 'none';
+      }
+      render();
+    });
+
     searchInput.addEventListener('input', () => {
       clearBtn.style.display = searchInput.value ? 'block' : 'none';
+      if (searchInput.value.trim() && showAllMode) {
+        showAllMode = false;
+        showAllBtn.classList.remove('active');
+        showAllBtn.textContent = "Show All";
+      }
       render();
     });
 
@@ -204,6 +414,29 @@
       searchInput.focus();
       render();
     });
+
+    azBar.addEventListener('click', e => {
+      if (!e.target.classList.contains('az-btn') || e.target.disabled) return;
+      const letter = e.target.dataset.letter;
+      const target = document.getElementById('letter-' + letter);
+      if (target) {
+        const headerOffset = document.getElementById('searchBox').offsetHeight + 20;
+        const elementPosition = target.getBoundingClientRect().top + window.pageYOffset;
+        window.scrollTo({ top: elementPosition - headerOffset, behavior: 'smooth' });
+      }
+    });
+
+    function renderAZBar(availableLetters) {
+      if (!showAllMode || searchInput.value.trim()) {
+        azBar.style.display = 'none';
+        return;
+      }
+      azBar.style.display = 'flex';
+      azBar.innerHTML = ALPHABET.map(letter => {
+        const hasDrugs = availableLetters.has(letter);
+        return `<button class="az-btn" data-letter="${letter}" ${hasDrugs ? '' : 'disabled'}>${letter}</button>`;
+      }).join('');
+    }
 
     function editDistance(a, b) {
       const m = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -239,48 +472,87 @@
 
     function render() {
       if (loadErrorHtml) {
+        azBar.style.display = 'none';
         resultsDiv.innerHTML = loadErrorHtml;
         return;
       }
 
       const q = searchInput.value.trim().toLowerCase();
-      if (!q) {
-        resultsDiv.innerHTML = `<div class="empty">Type a drug name above (${DRUG_DB.length} drugs loaded).</div>`;
+
+      if (!q && !showAllMode) {
+        azBar.style.display = 'none';
+        resultsDiv.innerHTML = `<div class="empty">Type a drug name above or tap <strong>Show All</strong> (${DRUG_DB.length} drugs loaded).</div>`;
         return;
       }
 
-      const matches = DRUG_DB
-        .map(d => ({ item: d, score: fuzzyScore(d.drug, q) }))
-        .filter(entry => entry.score !== null)
-        .sort((a, b) => a.score - b.score || a.item.drug.localeCompare(b.item.drug))
-        .map(entry => ({
-          ...entry.item,
+      let matches;
+      if (showAllMode && !q) {
+        matches = DRUG_DB.map(item => ({
+          ...item,
           routes: selectedRoute
-            ? entry.item.routes.filter(r => r.route_code === selectedRoute)
-            : entry.item.routes
-        }))
-        .filter(d => d.routes.length > 0);
+            ? item.routes.filter(r => r.route_code === selectedRoute)
+            : item.routes
+        })).filter(d => d.routes.length > 0);
+      } else {
+        matches = DRUG_DB
+          .map(d => ({ item: d, score: fuzzyScore(d.drug, q) }))
+          .filter(entry => entry.score !== null)
+          .sort((a, b) => a.score - b.score || a.item.drug.localeCompare(b.item.drug))
+          .map(entry => ({
+            ...entry.item,
+            routes: selectedRoute
+              ? entry.item.routes.filter(r => r.route_code === selectedRoute)
+              : entry.item.routes
+          }))
+          .filter(d => d.routes.length > 0);
+      }
+
+      const availableLetters = new Set();
+      const seenFirstLetters = new Set();
+
+      matches.forEach(item => {
+        const firstChar = item.drug.trim().charAt(0).toUpperCase();
+        if (ALPHABET.includes(firstChar)) {
+          availableLetters.add(firstChar);
+        }
+      });
+
+      renderAZBar(availableLetters);
 
       if (!matches.length) {
-        resultsDiv.innerHTML = `<div class="empty">No matching drug found for this route filter.</div>`;
+        const foundCodes = Array.from(new Set(DRUG_DB.flatMap(d => d.routes.map(r => r.raw_route_code || r.route_code || '(blank)')))).join(', ');
+        resultsDiv.innerHTML = `<div class="empty">No matching drug found for this route filter.<br><span style="font-size:0.78rem; color:#94a3b8; display:block; margin-top:6px;">Route codes detected in CSV: ${foundCodes}</span></div>`;
         return;
       }
 
-      resultsDiv.innerHTML = matches.map(item => `
-        <div class="drug-card">
-          <div class="drug-title">${item.drug}</div>
-          ${item.routes.map(r => `
-            <div class="route-block">
-              <span class="route-tag tag-${r.route_code}">${r.route_label || r.route_code}</span>
-              <div class="field"><span class="label">Compatible Fluid</span>${r.compatible_fluid || '—'}</div>
-              <div class="field"><span class="label">Reconstitution</span>${r.reconstitution || '—'}</div>
-              <div class="field"><span class="label">Dilution</span>${r.dilution || '—'}</div>
-              <div class="field"><span class="label">Rate</span><strong>${r.rate || '—'}</strong></div>
-              ${r.notes ? `<div class="note-box"><strong>Notes:</strong> ${r.notes}</div>` : ''}
-            </div>
-          `).join('')}
-        </div>
-      `).join('');
+      const metaBanner = showAllMode
+        ? `<div class="results-meta">Showing all ${matches.length} drug${matches.length === 1 ? '' : 's'}${selectedRoute ? ' for selected route' : ''}</div>`
+        : '';
+
+      resultsDiv.innerHTML = metaBanner + matches.map(item => {
+        const firstChar = item.drug.trim().charAt(0).toUpperCase();
+        let anchorAttr = '';
+        if (showAllMode && ALPHABET.includes(firstChar) && !seenFirstLetters.has(firstChar)) {
+          seenFirstLetters.add(firstChar);
+          anchorAttr = `id="letter-${firstChar}"`;
+        }
+
+        return `
+          <div class="drug-card" ${anchorAttr}>
+            <div class="drug-title">${item.drug}</div>
+            ${item.routes.map(r => `
+              <div class="route-block">
+                <span class="route-tag tag-${r.route_code}">${r.route_label || r.route_code}</span>
+                <div class="field"><span class="label">Compatible Fluid</span>${r.compatible_fluid || '—'}</div>
+                <div class="field"><span class="label">Reconstitution</span>${r.reconstitution || '—'}</div>
+                <div class="field"><span class="label">Dilution</span>${r.dilution || '—'}</div>
+                <div class="field"><span class="label">Rate</span><strong>${r.rate || '—'}</strong></div>
+                ${r.notes ? `<div class="note-box"><strong>Notes:</strong> ${r.notes}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('');
     }
 
     if ('serviceWorker' in navigator) {
