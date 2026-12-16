@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Drug Administration Guide</title>
+  <style>
+    :root {
+      --bg: #f4f7f9; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+      --primary: #0f766e; --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 12px; }
+    .container { max-width: 680px; margin: 0 auto; }
+    
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    h1 { font-size: 1.2rem; margin: 0; color: var(--primary); }
+    .status { font-size: 0.75rem; padding: 4px 10px; border-radius: 12px; font-weight: 600; background: #ccfbf1; color: #115e59; }
+    .status.offline { background: #fef3c7; color: #92400e; }
+
+    .search-box { position: sticky; top: 8px; z-index: 10; background: var(--card); padding: 12px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 16px; }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    input[type="text"] { width: 100%; padding: 12px 38px 12px 14px; font-size: 16px; border: 2px solid var(--border); border-radius: 8px; outline: none; }
+    input[type="text"]:focus { border-color: var(--primary); }
+    .clear-btn { position: absolute; right: 10px; background: #e2e8f0; border: none; border-radius: 50%; width: 24px; height: 24px; font-weight: bold; color: #475569; cursor: pointer; display: none; }
+
+    .route-filters { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; }
+    .route-btn { flex: 1; white-space: nowrap; padding: 9px 10px; border: 1px solid var(--border); background: #f8fafc; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem; color: var(--text); text-align: center; }
+    .route-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .drug-card { background: var(--card); border-radius: 10px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 5px solid var(--primary); }
+    .drug-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
+
+    .route-block { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .route-block:last-child { margin-bottom: 0; }
+    .route-tag { display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 0.8rem; font-weight: 700; color: #fff; margin-bottom: 10px; background: #475569; }
+    .tag-IV_INJECT { background: #be123c; }
+    .tag-IV_INFUSION { background: #7e22ce; }
+    .tag-IM { background: #0369a1; }
+    .tag-SUBCUT { background: #c2410c; }
+
+    .field { margin-bottom: 8px; font-size: 0.92rem; line-height: 1.4; }
+    .field:last-child { margin-bottom: 0; }
+    .label { font-weight: 700; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; display: block; }
+    .note-box { margin-top: 10px; padding: 8px 10px; background: #fef9c3; border-left: 3px solid #eab308; font-size: 0.88rem; border-radius: 0 4px 4px 0; }
+    .empty { text-align: center; color: var(--muted); padding: 30px 16px; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Drug Admin Guide</h1>
+      <span class="status" id="netStatus">Offline Ready</span>
+    </header>
+
+    <div class="search-box">
+      <div class="input-wrap">
+        <input type="text" id="searchInput" placeholder="Search drug name..." autocomplete="off" />
+        <button class="clear-btn" id="clearBtn" aria-label="Clear search">×</button>
+      </div>
+      <div class="route-filters" id="routeFilters">
+        <button class="route-btn active" data-route="">All</button>
+        <button class="route-btn" data-route="IV_INJECT">IV Inject</button>
+        <button class="route-btn" data-route="IV_INFUSION">IV Infusion</button>
+        <button class="route-btn" data-route="IM">IM</button>
+        <button class="route-btn" data-route="SUBCUT">Subcut</button>
+      </div>
+    </div>
+
+    <div id="results"></div>
+  </div>
+
+  <script>
+    let DRUG_DB = [];
+    let selectedRoute = "";
+
+    const searchInput = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('clearBtn');
+    const resultsDiv = document.getElementById('results');
+    const netStatus = document.getElementById('netStatus');
+
+    fetch('drugs.json')
+      .then(res => res.json())
+      .then(data => {
+        DRUG_DB = data;
+        render();
+      })
+      .catch(() => {
+        resultsDiv.innerHTML = `<div class="empty">Unable to load drug database. Connect to internet once to sync.</div>`;
+      });
+
+    function updateOnlineStatus() {
+      if (navigator.onLine) {
+        netStatus.textContent = "Offline Ready";
+        netStatus.classList.remove("offline");
+      } else {
+        netStatus.textContent = "Offline Mode";
+        netStatus.classList.add("offline");
+      }
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    updateOnlineStatus();
+
+    document.getElementById('routeFilters').addEventListener('click', e => {
+      if (!e.target.classList.contains('route-btn')) return;
+      document.querySelectorAll('.route-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      selectedRoute = e.target.dataset.route;
+      render();
+    });
+
+    searchInput.addEventListener('input', () => {
+      clearBtn.style.display = searchInput.value ? 'block' : 'none';
+      render();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      clearBtn.style.display = 'none';
+      searchInput.focus();
+      render();
+    });
+
+    // Levenshtein distance for typo tolerance
+    function editDistance(a, b) {
+      const m = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+      for (let j = 0; j <= b.length; j++) m[0][j] = j;
+      for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+          m[i][j] = a[i - 1] === b[j - 1]
+            ? m[i - 1][j - 1]
+            : Math.min(m[i - 1][j - 1] + 1, m[i][j - 1] + 1, m[i - 1][j] + 1);
+        }
+      }
+      return m[a.length][b.length];
+    }
+
+    // Returns a relevance score (lower is better, null = no match)
+    function fuzzyScore(drugName, query) {
+      const name = drugName.toLowerCase();
+      if (name === query) return 0;
+      if (name.startsWith(query)) return 1;
+      if (name.includes(query)) return 2;
+
+      // Only run typo matching once the nurse has typed at least 4 characters
+      if (query.length < 4) return null;
+
+      // Compare query against each word or prefix of the drug name
+      const words = name.split(/[\s\-/]+/);
+      const maxTypos = query.length >= 7 ? 2 : 1;
+      let bestDist = Infinity;
+
+      for (const word of words) {
+        const slice = word.slice(0, query.length + 1);
+        const dist = editDistance(query, slice);
+        if (dist <= maxTypos && dist < bestDist) {
+          bestDist = dist;
+        }
+      }
+      return bestDist <= maxTypos ? 10 + bestDist : null;
+    }
+
+    function render() {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) {
+        resultsDiv.innerHTML = `<div class="empty">Type a drug name above (${DRUG_DB.length} drugs loaded).</div>`;
+        return;
+      }
+
+      const matches = DRUG_DB
+        .map(d => ({ item: d, score: fuzzyScore(d.drug, q) }))
+        .filter(entry => entry.score !== null)
+        .sort((a, b) => a.score - b.score || a.item.drug.localeCompare(b.item.drug))
+        .map(entry => ({
+          ...entry.item,
+          routes: selectedRoute
+            ? entry.item.routes.filter(r => r.route_code === selectedRoute)
+            : entry.item.routes
+        }))
+        .filter(d => d.routes.length > 0);
+
+      if (!matches.length) {
+        resultsDiv.innerHTML = `<div class="empty">No matching drug found for this route filter.</div>`;
+        return;
+      }
+
+      resultsDiv.innerHTML = matches.map(item => `
+        <div class="drug-card">
+          <div class="drug-title">${item.drug}</div>
+          ${item.routes.map(r => `
+            <div class="route-block">
+              <span class="route-tag tag-${r.route_code}">${r.route_label || r.route_code}</span>
+              <div class="field"><span class="label">Compatible Fluid</span>${r.compatible_fluid || '—'}</div>
+              <div class="field"><span class="label">Reconstitution</span>${r.reconstitution || '—'}</div>
+              <div class="field"><span class="label">Dilution</span>${r.dilution || '—'}</div>
+              <div class="field"><span class="label">Rate</span><strong>${r.rate || '—'}</strong></div>
+              ${r.notes ? `<div class="note-box"><strong>Notes:</strong> ${r.notes}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
+
