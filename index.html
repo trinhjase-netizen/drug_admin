@@ -63,10 +63,10 @@
 
     .route-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
     .route-tag { display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 0.8rem; font-weight: 700; color: #fff; background: #475569; }
-    .tag-IV_INJECT { background: #be123c; }
-    .tag-IV_INFUSION { background: #7e22ce; }
-    .tag-IM { background: #0369a1; }
-    .tag-SUBCUT { background: #c2410c; }
+    .tag-IV_INJECT { background: #38bdf8; color: #0c4a6e; }
+    .tag-IV_INFUSION { background: #1e3a8a; color: #ffffff; }
+    .tag-IM { background: #15803d; color: #ffffff; }
+    .tag-SUBCUT { background: #a88f6a; color: #ffffff; }
 
     .not-rec-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 4px; font-size: 0.78rem; font-weight: 800; background: #dc2626; color: #ffffff; text-transform: uppercase; letter-spacing: 0.03em; }
 
@@ -548,7 +548,6 @@
           anchorAttr = `id="letter-${firstChar}"`;
         }
 
-        // Dim the drug card when a specific route filter is active and all matching routes for this drug are "not recommended"
         const isCardDimmed = Boolean(selectedRoute) && item.routes.every(r => r.not_recommended);
 
         return `
