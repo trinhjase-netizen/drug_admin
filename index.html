@@ -81,14 +81,68 @@
     const resultsDiv = document.getElementById('results');
     const netStatus = document.getElementById('netStatus');
 
-    fetch('drugs.json')
-      .then(res => res.json())
-      .then(data => {
-        DRUG_DB = data;
+    function parseCSVToDrugs(text) {
+      text = text.replace(/^\uFEFF/, '');
+      const firstLine = text.split(/\r?\n/)[0] || '';
+      const delimiter = (firstLine.match(/;/g) || []).length >= (firstLine.match(/,/g) || []).length ? ';' : ',';
+
+      const rows = [];
+      let row = [], cell = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i], next = text[i + 1];
+        if (char === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+        else if (char === '"') { inQuotes = !inQuotes; }
+        else if (char === delimiter && !inQuotes) { row.push(cell.trim()); cell = ''; }
+        else if ((char === '\n' || (char === '\r' && next === '\n')) && !inQuotes) {
+          if (char === '\r') i++;
+          row.push(cell.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          row = []; cell = '';
+        } else { cell += char; }
+      }
+      if (cell || row.length) { row.push(cell.trim()); rows.push(row); }
+
+      if (rows.length < 2) return [];
+
+      const [rawHeaders, ...dataRows] = rows;
+      const headers = rawHeaders.map(h => h.toLowerCase().trim());
+      const drugMap = new Map();
+
+      dataRows.forEach(cols => {
+        const entry = Object.fromEntries(headers.map((h, i) => [h, cols[i] || '']));
+        const drugName = entry['drug'];
+        if (!drugName) return;
+
+        const key = drugName.toLowerCase();
+        if (!drugMap.has(key)) {
+          drugMap.set(key, { drug: drugName, routes: [] });
+        }
+
+        drugMap.get(key).routes.push({
+          route_code: (entry['route_code'] || '').toUpperCase().trim(),
+          route_label: entry['route_label'],
+          compatible_fluid: entry['compatible fluid'],
+          reconstitution: entry['reconstitution'],
+          dilution: entry['dilution'],
+          rate: entry['rate'],
+          notes: entry['notes']
+        });
+      });
+
+      return Array.from(drugMap.values()).sort((a, b) => a.drug.localeCompare(b.drug));
+    }
+
+    fetch('drugs.csv')
+      .then(res => {
+        if (!res.ok) throw new Error('drugs.csv not found');
+        return res.text();
+      })
+      .then(csvText => {
+        DRUG_DB = parseCSVToDrugs(csvText);
         render();
       })
       .catch(() => {
-        resultsDiv.innerHTML = `<div class="empty">Unable to load drug database. Connect to internet once to sync.</div>`;
+        resultsDiv.innerHTML = `<div class="empty">Unable to load <strong>drugs.csv</strong>. Check that the file is named <code>drugs.csv</code> in your GitHub repository.</div>`;
       });
 
     function updateOnlineStatus() {
@@ -124,7 +178,6 @@
       render();
     });
 
-    // Levenshtein distance for typo tolerance
     function editDistance(a, b) {
       const m = Array.from({ length: a.length + 1 }, (_, i) => [i]);
       for (let j = 0; j <= b.length; j++) m[0][j] = j;
@@ -138,17 +191,13 @@
       return m[a.length][b.length];
     }
 
-    // Returns a relevance score (lower is better, null = no match)
     function fuzzyScore(drugName, query) {
       const name = drugName.toLowerCase();
       if (name === query) return 0;
       if (name.startsWith(query)) return 1;
       if (name.includes(query)) return 2;
-
-      // Only run typo matching once the nurse has typed at least 4 characters
       if (query.length < 4) return null;
 
-      // Compare query against each word or prefix of the drug name
       const words = name.split(/[\s\-/]+/);
       const maxTypos = query.length >= 7 ? 2 : 1;
       let bestDist = Infinity;
@@ -156,9 +205,7 @@
       for (const word of words) {
         const slice = word.slice(0, query.length + 1);
         const dist = editDistance(query, slice);
-        if (dist <= maxTypos && dist < bestDist) {
-          bestDist = dist;
-        }
+        if (dist <= maxTypos && dist < bestDist) bestDist = dist;
       }
       return bestDist <= maxTypos ? 10 + bestDist : null;
     }
@@ -178,36 +225,24 @@
           ...entry.item,
           routes: selectedRoute
             ? entry.item.routes.filter(r => r.route_code === selectedRoute)
-            : entry.item.routes
-        }))
-        .filter(d => d.routes.length > 0);
+: entry.item.routes
+}))
+.filter(d => d.routes.length > 0);
+if (!matches.length) {
+resultsDiv.innerHTML = <div class="empty">No matching drug found for this route filter.</div>;
+return;
+}
+resultsDiv.innerHTML = matches.map(item => <div class="drug-card"> <div class="drug-title">${item.drug}</div> ${item.routes.map(r =>
 
-      if (!matches.length) {
-        resultsDiv.innerHTML = `<div class="empty">No matching drug found for this route filter.</div>`;
-        return;
-      }
+${r.route_label || r.route_code}
+Compatible Fluid${r.compatible_fluid || '—'}
+Reconstitution${r.reconstitution || '—'}
+Dilution${r.dilution || '—'}
+Rate${r.rate || '—'}
+${r.notes ? <div class="note-box"><strong>Notes:</strong> ${r.notes}</div> : ''}
 
-      resultsDiv.innerHTML = matches.map(item => `
-        <div class="drug-card">
-          <div class="drug-title">${item.drug}</div>
-          ${item.routes.map(r => `
-            <div class="route-block">
-              <span class="route-tag tag-${r.route_code}">${r.route_label || r.route_code}</span>
-              <div class="field"><span class="label">Compatible Fluid</span>${r.compatible_fluid || '—'}</div>
-              <div class="field"><span class="label">Reconstitution</span>${r.reconstitution || '—'}</div>
-              <div class="field"><span class="label">Dilution</span>${r.dilution || '—'}</div>
-              <div class="field"><span class="label">Rate</span><strong>${r.rate || '—'}</strong></div>
-              ${r.notes ? `<div class="note-box"><strong>Notes:</strong> ${r.notes}</div>` : ''}
-            </div>
-          `).join('')}
-        </div>
-      `).join('');
-    }
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js');
-    }
-  </script>
-</body>
-</html>
-
+).join('')} </div> ).join('');
+}
+if ('serviceWorker' in navigator) {
+navigator.serviceWorker.register('sw.js');
+}
