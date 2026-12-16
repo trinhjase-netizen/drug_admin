@@ -1,4 +1,5 @@
-﻿Drug,compatible fluid,route_code,route_label,reconstitution,dilution,rate,Notes,,
+﻿version,1.1 (December 2026),,,,,,,,
+Drug,compatible fluid,route_code,route_label,reconstitution,dilution,rate,Notes,,
 Ampicillin,Sodium chloride 0.9%,subcut,Subcutaneous,,,,not recommended,,
 Ampicillin,Sodium chloride 0.9%,IM,Intramuscular,"Reconstitute vial with 1.5ml of WFI*
 If a part-dose is required: 
@@ -110,6 +111,31 @@ omeprazole,"Glucose 5%
 Sodium chloride 0.9%",IV_inject,IV inject,,,,not recommended,,
 omeprazole,"Glucose 5% 
 Sodium chloride 0.9%",IV_Infus,IV infusion,Reconstitute with 5 mL of sodium chloride 0.9% or glucose 5% withdrawn from a 100 mL bag. ,Add reconstituted solution back into the 100 mL bag.,Infuse the diluted solution over 20 - 30 minute; or give as a continuous infusion at a rate of 8 mg/hour,Reconstituted and diluted solutions are stable for 6 hours,,
-,,,,,,,,,
-,,,,,,,,,
-,,,,,,,,,
+cefotaxime,"Glucose 5%;
+Glucose 10%; Hartmann’s;
+Sodium chloride 0.9% ",subcut,Subcutaneous,,,,not recommended,,
+cefotaxime,"Glucose 5%;
+Glucose 10%; Hartmann’s;
+Sodium chloride 0.9% ",IM,Intramuscular,"500 mg vial:
+Reconstitute vial with 1.8 mL WFI* or lidocaine (lidocaine (lignocaine)) 0.5% to give concentration of 250 mg/mL
+1 g vial:
+Reconstitute vial with 3.6 mL WFI* or lidocaine (lidocaine (lignocaine)) 0.5% to give concentration of 250 mg/mL",No further dilution needed after reconstitution,inject deep into the gluteal muscle (max 4 mL per site). The ventrogluteal site is preferred. Injection is very painful,"
+If reconstituted with lidocaine (lidocaine (lignocaine)) for IM use, use immediately.
+Solutions reconstituted with lidocaine (lignocaine) must not be injected intravenously.
+Cephalosporin antibiotic. If the patient has a history of hypersensitivity to penicillins and/or cephalosporins, check with the treating consultant that allergy status has been considered.",,
+cefotaxime,"Glucose 5%;
+Glucose 10%; Hartmann’s;
+Sodium chloride 0.9% ",IV_inject,IV inject,"Reconstitute the vial with 10-20ml of WFI, Sodium chloride 0.9%, Glucose 5% or Hartmann’s;
+If a part-dose is required;
+500 mg vial: Reconstitute vial with 9.8 mL WFI* to give concentration of 50 mg/mL;
+1 g vial: Reconstitute vial with 9.6 mL WFI* to give concentration of 100 mg/mL",No further dilution needed after reconstitution,Give slowly over 3 - 5 minutes,"Rapid IV injection may cause cardiac arrhythmias.
+Solutions reconstituted with lidocaine (lignocaine) must not be injected intravenously.
+Cephalosporin antibiotic. If the patient has a history of hypersensitivity to penicillins and/or cephalosporins, check with the treating consultant that allergy status has been considered.",,
+cefotaxime,"Glucose 5%;
+Glucose 10%; Hartmann’s;
+Sodium chloride 0.9% ",IV_Infus,IV infusion,"Reconstitute the vial with 10-20ml of WFI, Sodium chloride 0.9%, Glucose 5% or Hartmann’s;
+If a part-dose is required;
+500 mg vial: Reconstitute vial with 9.8 mL WFI* to give concentration of 50 mg/mL;
+1 g vial: Reconstitute vial with 9.6 mL WFI* to give concentration of 100 mg/mL",Dilute dose in 40 - 100 mL of compatible fluid; ,give over 20 - 30 minutes,"Rapid IV injection may cause cardiac arrhythmias.
+Solutions reconstituted with lidocaine (lignocaine) must not be injected intravenously.
+Cephalosporin antibiotic. If the patient has a history of hypersensitivity to penicillins and/or cephalosporins, check with the treating consultant that allergy status has been considered.",,
