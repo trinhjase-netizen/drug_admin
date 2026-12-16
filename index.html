@@ -45,7 +45,9 @@
     .field:last-child { margin-bottom: 0; }
     .label { font-weight: 700; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; display: block; }
     .note-box { margin-top: 10px; padding: 8px 10px; background: #fef9c3; border-left: 3px solid #eab308; font-size: 0.88rem; border-radius: 0 4px 4px 0; }
-    .empty { text-align: center; color: var(--muted); padding: 30px 16px; font-size: 0.95rem; }
+    .empty { text-align: center; color: var(--muted); padding: 24px 16px; font-size: 0.95rem; }
+    .diag-box { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 14px; border-radius: 8px; font-size: 0.88rem; text-align: left; line-height: 1.5; }
+    .diag-box code { background: #fee2e2; padding: 2px 5px; border-radius: 4px; word-break: break-all; }
     footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 24px; padding: 12px; }
   </style>
 </head>
@@ -70,7 +72,7 @@
       </div>
     </div>
 
-    <div id="results"></div>
+    <div id="results"><div class="empty">Loading drug database...</div></div>
 
     <footer>
       This is for informational purposes only. For medical advice or diagnosis, consult a professional. AI responses may include mistakes.
@@ -80,6 +82,7 @@
   <script>
     let DRUG_DB = [];
     let selectedRoute = "";
+    let loadErrorHtml = "";
 
     const searchInput = document.getElementById('searchInput');
     const clearBtn = document.getElementById('clearBtn');
@@ -107,10 +110,19 @@
       }
       if (cell || row.length) { row.push(cell.trim()); rows.push(row); }
 
-      if (rows.length < 2) return [];
+      if (rows.length < 2) {
+        loadErrorHtml = `<div class="diag-box"><strong>CSV File Empty:</strong> <code>drugs.csv</code> was found, but it has fewer than 2 rows.</div>`;
+        return [];
+      }
 
       const [rawHeaders, ...dataRows] = rows;
       const headers = rawHeaders.map(h => h.toLowerCase().trim());
+
+      if (!headers.includes('drug')) {
+        loadErrorHtml = `<div class="diag-box"><strong>Column Header Mismatch:</strong> Could not find a <code>Drug</code> column in <code>drugs.csv</code>.<br><br><strong>Columns detected:</strong> <code>${headers.join(' | ')}</code><br><strong>Detected separator:</strong> <code>${delimiter}</code></div>`;
+        return [];
+      }
+
       const drugMap = new Map();
 
       dataRows.forEach(cols => {
@@ -134,21 +146,31 @@
         });
       });
 
-      return Array.from(drugMap.values()).sort((a, b) => a.drug.localeCompare(b.drug));
+      const list = Array.from(drugMap.values()).sort((a, b) => a.drug.localeCompare(b.drug));
+      if (!list.length) {
+        loadErrorHtml = `<div class="diag-box"><strong>No Drug Rows Found:</strong> Headers matched, but no rows had a value under the <code>Drug</code> column.</div>`;
+      }
+      return list;
     }
 
-    fetch('drugs.csv')
-      .then(res => {
-        if (!res.ok) throw new Error('drugs.csv not found');
-        return res.text();
-      })
-      .then(csvText => {
-        DRUG_DB = parseCSVToDrugs(csvText);
-        render();
-      })
-      .catch(() => {
-        resultsDiv.innerHTML = `<div class="empty">Unable to load <strong>drugs.csv</strong>. Check that the file is named <code>drugs.csv</code> in your GitHub repository.</div>`;
-      });
+    async function loadDatabase() {
+      const candidates = ['drugs.csv', 'Drugs.csv', 'DRUGS.CSV'];
+      for (const filename of candidates) {
+        try {
+          const res = await fetch(filename + '?t=' + Date.now());
+          if (res.ok) {
+            const text = await res.text();
+            DRUG_DB = parseCSVToDrugs(text);
+            render();
+            return;
+          }
+        } catch (e) {}
+      }
+      loadErrorHtml = `<div class="diag-box"><strong>File Not Found (404):</strong> Could not find <code>drugs.csv</code> in the same GitHub folder as <code>index.html</code>.<br><br>Check your GitHub repository to ensure the file is uploaded and named <code>drugs.csv</code>.</div>`;
+      render();
+    }
+
+    loadDatabase();
 
     function updateOnlineStatus() {
       if (navigator.onLine) {
@@ -216,6 +238,11 @@
     }
 
     function render() {
+      if (loadErrorHtml) {
+        resultsDiv.innerHTML = loadErrorHtml;
+        return;
+      }
+
       const q = searchInput.value.trim().toLowerCase();
       if (!q) {
         resultsDiv.innerHTML = `<div class="empty">Type a drug name above (${DRUG_DB.length} drugs loaded).</div>`;
