@@ -122,7 +122,7 @@
     const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
     let DRUG_DB = [];
-    let csvVersion = "Version 1.0";
+    let csvVersion = "";
     let selectedRoute = "";
     let showAllMode = false;
     let loadErrorHtml = "";
@@ -137,7 +137,6 @@
     const syncMsg = document.getElementById('syncMsg');
     const versionLabel = document.getElementById('versionLabel');
 
-    // Normalize route_code and route_label variations to canonical codes
     function normalizeRouteCode(rawCode, rawLabel) {
       const codeClean = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       const labelClean = String(rawLabel || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -161,23 +160,26 @@
       return String(rawCode || '').toUpperCase().trim().replace(/[\s\-]+/g, '_');
     }
 
-    function updateVersionDisplay() {
-      const lastSynced = localStorage.getItem(STORAGE_KEY_SYNCED);
-      versionLabel.textContent = lastSynced
-        ? `${csvVersion} • Last synced: ${lastSynced}`
-        : csvVersion;
-    }
-
     function formatVersionString(raw) {
       const cleaned = String(raw || '').trim();
       if (!cleaned) return "";
-      return /^version/i.test(cleaned) ? cleaned : `Version ${cleaned}`;
+      return /^version\b/i.test(cleaned) ? cleaned : `Version ${cleaned}`;
+    }
+
+    function updateVersionDisplay() {
+      const lastSynced = localStorage.getItem(STORAGE_KEY_SYNCED);
+      const parts = [];
+      if (csvVersion) parts.push(csvVersion);
+      if (lastSynced) parts.push(`Last synced: ${lastSynced}`);
+      versionLabel.textContent = parts.length ? parts.join(' • ') : 'Version not specified in CSV';
     }
 
     function parseCSVToDrugs(text) {
       text = text.replace(/^\uFEFF/, '');
-      const firstLine = text.split(/\r?\n/)[0] || '';
-      const delimiter = (firstLine.match(/;/g) || []).length >= (firstLine.match(/,/g) || []).length ? ';' : ',';
+      const lines = text.split(/\r?\n/);
+      // Detect delimiter from the header line (first line containing 'drug') or first non-empty line
+      const sampleLine = lines.find(l => l.toLowerCase().includes('drug')) || lines[0] || '';
+      const delimiter = (sampleLine.match(/;/g) || []).length >= (sampleLine.match(/,/g) || []).length ? ';' : ',';
 
       const rows = [];
       let row = [], cell = '', inQuotes = false;
@@ -200,20 +202,25 @@
         return [];
       }
 
-      let headerRowIndex = 0;
+      // Locate whichever row contains the 'Drug' column header (supports metadata rows above headers)
+      let headerRowIndex = rows.findIndex(r => r.some(c => c.toLowerCase().trim() === 'drug'));
       let extractedVersion = "";
-      const row0Lower = rows[0].map(c => c.toLowerCase().trim());
 
-      if (!row0Lower.includes('drug') && rows.length >= 3) {
-        const row1Lower = rows[1].map(c => c.toLowerCase().trim());
-        if (row1Lower.includes('drug')) {
-          headerRowIndex = 1;
-          const nonEmptyRow0 = rows[0].filter(c => c !== '');
-          if (nonEmptyRow0.length >= 2 && nonEmptyRow0[0].toLowerCase().includes('version')) {
-            extractedVersion = formatVersionString(nonEmptyRow0[1]);
-          } else if (nonEmptyRow0.length >= 1) {
-            extractedVersion = formatVersionString(nonEmptyRow0[0]);
-          }
+      if (headerRowIndex === -1) {
+        loadErrorHtml = `<div class="diag-box"><strong>Column Header Mismatch:</strong> Could not find a <code>Drug</code> column in <code>drugs.csv</code>.<br><br><strong>First row detected:</strong> <code>${rows[0].join(' | ')}</code><br><strong>Detected separator:</strong> <code>${delimiter}</code></div>`;
+        return [];
+      }
+
+      // Scan any rows ABOVE the header row for a version cell (e.g., A1="Version", B1="2.3" or A1="Version 2.3")
+      for (let r = 0; r < headerRowIndex; r++) {
+        const nonEmpty = rows[r].map(c => c.trim()).filter(c => c !== '');
+        if (!nonEmpty.length) continue;
+        if (nonEmpty.length >= 2 && nonEmpty[0].toLowerCase().includes('version')) {
+          extractedVersion = formatVersionString(nonEmpty[1]);
+          break;
+        } else if (nonEmpty[0].toLowerCase().includes('version') || /^[vV]?\d+(\.\d+)+/.test(nonEmpty[0])) {
+          extractedVersion = formatVersionString(nonEmpty[0]);
+          break;
         }
       }
 
@@ -221,15 +228,11 @@
       const dataRows = rows.slice(headerRowIndex + 1);
       const headers = rawHeaders.map(h => h.toLowerCase().trim());
 
-      if (!headers.includes('drug')) {
-        loadErrorHtml = `<div class="diag-box"><strong>Column Header Mismatch:</strong> Could not find a <code>Drug</code> column in <code>drugs.csv</code>.<br><br><strong>Columns detected:</strong> <code>${headers.join(' | ')}</code><br><strong>Detected separator:</strong> <code>${delimiter}</code></div>`;
-        return [];
-      }
-
+      // Check if an extra header cell itself contains the version (e.g. a cell in row 1 saying "Version: 2.3")
       if (!extractedVersion) {
-        const verHeader = rawHeaders.find(h => /^version\s*[:=\-]\s*.+/i.test(h.trim()));
-        if (verHeader) {
-          extractedVersion = formatVersionString(verHeader.replace(/^version\s*[:=\-]\s*/i, ''));
+        const verHeaderCell = rawHeaders.find(h => /^version\s*[:=\-]?\s*[vV]?\d/i.test(h.trim()));
+        if (verHeaderCell) {
+          extractedVersion = formatVersionString(verHeaderCell.replace(/^version\s*[:=\-]?\s*/i, ''));
         }
       }
 
@@ -237,15 +240,24 @@
 
       dataRows.forEach(cols => {
         const entry = Object.fromEntries(headers.map((h, i) => [h, cols[i] || '']));
-        const rawDrug = entry['drug'] || '';
-        if (!rawDrug) return;
+        const rawDrug = (entry['drug'] || '').trim();
 
-        if (entry['version'] && !extractedVersion) {
+        // Check a dedicated "Version" column if present
+        if (entry['version'] && entry['version'].trim() && !extractedVersion) {
           extractedVersion = formatVersionString(entry['version']);
         }
 
+        // Check if any trailing/extra unheaded cell on a row starts with "Version"
+        if (!extractedVersion && cols.length > headers.length) {
+          const extraVer = cols.slice(headers.length).find(c => /^version\b/i.test(c.trim()));
+          if (extraVer) extractedVersion = formatVersionString(extraVer);
+        }
+
+        if (!rawDrug) return;
+
+        // Check for a dedicated metadata row where Drug cell is "VERSION" (e.g. Drug="VERSION", next cell="2.3")
         if (rawDrug.toLowerCase() === 'version' || rawDrug.toLowerCase() === '#version') {
-          const otherCells = cols.slice(1).filter(c => c.trim() !== '');
+          const otherCells = cols.slice(1).map(c => c.trim()).filter(c => c !== '');
           if (otherCells.length > 0 && !extractedVersion) {
             extractedVersion = formatVersionString(otherCells[0]);
           }
@@ -271,7 +283,7 @@
         });
       });
 
-      csvVersion = extractedVersion || "Version 1.0";
+      csvVersion = extractedVersion;
 
       const list = Array.from(drugMap.values()).sort((a, b) => a.drug.localeCompare(b.drug));
       if (!list.length) {
@@ -352,7 +364,6 @@
       render();
     }
 
-    updateVersionDisplay();
     loadDatabase(false);
 
     syncBtn.addEventListener('click', () => {
